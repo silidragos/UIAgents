@@ -18,7 +18,7 @@ class HealthAppAgents:
     def bct_agent(self):
         return Agent(
             role="BCT Specialist",
-            goal="Identify clinical behavior change techniques",
+            goal="Derive clinical BCTs from the Motivator's process motivators and patient context",
             backstory=load_prompt('bct_expert.md'),
             llm=llm,
             verbose=True,
@@ -28,7 +28,7 @@ class HealthAppAgents:
     def motivator_agent(self):
         return Agent(
             role="Psychological Motivator",
-            goal="Inject emotional engagement into the clinical plan",
+            goal="Propose process motivators for the patient's diagnosis and habits before BCTs are chosen",
             backstory=load_prompt('process_motivator.md'),
             llm=llm,
             verbose=True,

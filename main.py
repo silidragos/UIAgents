@@ -6,9 +6,15 @@ from tasks import HealthAppTasks
 agents = HealthAppAgents()
 tasks = HealthAppTasks()
 
-# 2. Define the inputs
-patient_diagnosis = "Type 2 Diabetes"
-patient_habits = "Walk 5000 steps daily, Drink 2L of water, Log glucose levels"
+# 2. Define the inputs (from terminal)
+print("Enter patient inputs:\n")
+while True:
+    patient_diagnosis = input("Patient diagnosis: ").strip()
+    if patient_diagnosis:
+        break
+    print("Diagnosis cannot be empty. Please try again.\n")
+patient_habits = input("Patient habits / lifestyle: ").strip()
+print()
 
 # 3. Instantiate Agents
 bct_expert = agents.bct_agent()
@@ -17,7 +23,7 @@ ui_strategist = agents.ui_strategist_agent()
 tester = agents.persona_tester_agent()
 app_descriptor = agents.app_descriptor_agent()
 
-# --- Phase 1: Sequential crew (BCT → Motivator → Persona), up to 3 revision rounds ---
+# --- Phase 1: Sequential crew (Motivator → BCT → Persona), up to 3 revision rounds ---
 MAX_REVISION_ROUNDS = 3
 revision_feedback = None
 agreed_result = None
@@ -26,20 +32,20 @@ for round_num in range(1, MAX_REVISION_ROUNDS + 1):
     if round_num > 1:
         print(f"\n--- Revision round {round_num}/{MAX_REVISION_ROUNDS} (patient requested changes) ---\n")
 
+    task_motivator = tasks.psychological_mapping_task(
+        motivator_coach, patient_diagnosis, patient_habits, revision_feedback=revision_feedback
+    )
     task_bct = tasks.clinical_analysis_task(
         bct_expert, patient_diagnosis, patient_habits, revision_feedback=revision_feedback
     )
-    task_motivator = tasks.psychological_mapping_task(
-        motivator_coach, revision_feedback=revision_feedback
-    )
     task_persona = tasks.persona_mediator_task(tester, patient_diagnosis)
 
-    task_motivator.context = [task_bct]
-    task_persona.context = [task_bct, task_motivator]
+    task_bct.context = [task_motivator]
+    task_persona.context = [task_motivator, task_bct]
 
     agreement_crew = Crew(
-        agents=[bct_expert, motivator_coach, tester],
-        tasks=[task_bct, task_motivator, task_persona],
+        agents=[motivator_coach, bct_expert, tester],
+        tasks=[task_motivator, task_bct, task_persona],
         process=Process.sequential,
         verbose=True,
     )

@@ -3,12 +3,14 @@ from crewai import Task
 class HealthAppTasks:
     def clinical_analysis_task(self, agent, diagnosis, habits, revision_feedback=None):
         desc = f"""
-            Analyze the following patient data:
+            You have the Process Motivator's proposal from the previous step (process motivators for this patient).
+            Patient context (use together with that proposal):
             - Diagnosis: {diagnosis}
             - Prescribed Habits: {habits}
 
-            Identify the most effective Behavior Change Techniques (BCTs) from your allowed list.
-            Explain WHY each BCT fits this specific medical context.
+            Derive the most effective Behavior Change Techniques (BCTs) from your allowed list so they
+            operationalize those process motivators and fit this clinical context.
+            Explain WHY each BCT fits both the motivators and the medical situation.
             """
         if revision_feedback:
             desc += f"""
@@ -18,25 +20,30 @@ class HealthAppTasks:
             """
         return Task(
             description=desc.strip(),
-            expected_output="A structured list of 2-3 BCTs with clinical justification.",
+            expected_output="A structured list of 2-3 BCTs with clinical justification tied to the proposed process motivators.",
             agent=agent
         )
 
-    def psychological_mapping_task(self, agent, revision_feedback=None):
-        desc = """
-            Review the BCTs identified in the previous step.
-            For each BCT, select a 'Process Motivator' from your allowed list that
-            makes the medical requirement feel engaging, rewarding, or natural.
+    def psychological_mapping_task(self, agent, diagnosis, habits, revision_feedback=None):
+        desc = f"""
+            This is the first clinical-design step (before BCTs are chosen).
+            Patient context:
+            - Diagnosis: {diagnosis}
+            - Prescribed Habits: {habits}
+
+            Propose 2-3 Process Motivators from your allowed list that would make this care plan feel
+            engaging, rewarding, or natural for this patient. Do NOT assign BCTs—the BCT Specialist
+            will derive BCTs from your motivators in the next step.
             """
         if revision_feedback:
             desc += f"""
 
-            [REVISION ROUND] The patient requested changes. Use this feedback to improve your mapping:
+            [REVISION ROUND] The patient requested changes. Use this feedback to improve your process motivator proposal:
             {revision_feedback}
             """
         return Task(
             description=desc.strip(),
-            expected_output="A mapping of BCT -> Process Motivator (e.g., Self-Monitoring -> Curiosity).",
+            expected_output="A short list of 2-3 proposed Process Motivators with brief rationale (no BCTs yet).",
             agent=agent
         )
 
@@ -44,8 +51,8 @@ class HealthAppTasks:
         return Task(
             description=f"""
             You are mediating as the patient voice (someone with {diagnosis}).
-            You have been given: (1) the BCT specialist's list of behavior change techniques,
-            and (2) the Motivator's mapping of each BCT to a process motivator.
+            You have been given: (1) the Motivator's proposed process motivators for you, and
+            (2) the BCT specialist's BCTs derived from those motivators for your situation.
             Your job: Decide if this combined plan serves the patient well.
             - If it is clinically sound AND engaging, output APPROVED and then provide the final agreed plan in this format:
               Agreed BCT list: [list the BCTs]
@@ -69,8 +76,8 @@ class HealthAppTasks:
             You have two experts: the BCT Specialist and the Psychological Motivator. You MUST use BOTH.
 
             MANDATORY DELEGATION ORDER (do not skip steps):
-            1. First, you MUST delegate to the BCT Specialist to get the BCT list. Ask them to propose behavior change techniques for this patient. Do not proceed until you have this list.
-            2. Then, you MUST delegate to the Psychological Motivator with that BCT list. Ask them to map each BCT to a process motivator from their toolbox (e.g. Curiosity, Belonging, Progress, Reward). The Motivator must use their official motivator list—do not accept a mapping from the BCT Specialist alone.
+            1. First, you MUST delegate to the Psychological Motivator. Ask them to propose process motivators for this patient's diagnosis and habits (from their official list). Do not proceed until you have this proposal.
+            2. Then, you MUST delegate to the BCT Specialist with that motivator proposal. Ask them to derive behavior change techniques that operationalize those motivators for this patient. The BCT Specialist must use their official BCT list—do not accept BCTs from the Motivator alone.
             3. Only after you have received and reviewed BOTH outputs may you consider the plan. If you are not satisfied (too clinical, vague, or misaligned), delegate again to one or both with clear feedback until the plan feels right.
             4. When satisfied, produce your final output in EXACTLY this format (fill in the three sections):
 
@@ -78,7 +85,7 @@ class HealthAppTasks:
             BCT→Motivator mapping: [each BCT with its assigned process motivator]
             Why this plan works for me: [brief patient-endorsed rationale]
             """,
-            expected_output="Exactly three sections: 'Agreed BCT list: …' ; 'BCT→Motivator mapping: …' ; 'Why this plan works for me: …'. You must have delegated to both the BCT Specialist and the Psychological Motivator before producing this.",
+            expected_output="Exactly three sections: 'Agreed BCT list: …' ; 'BCT→Motivator mapping: …' ; 'Why this plan works for me: …'. You must have delegated to the Psychological Motivator first, then the BCT Specialist, before producing this.",
         )
 
     def ui_composition_task(self, agent, agreed_plan=None, revision_feedback=None):
